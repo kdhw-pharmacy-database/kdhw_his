@@ -1,0 +1,62 @@
+UPDATE TBL_ANC AS A
+JOIN (
+    SELECT 
+        ID,
+        ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) AS ANVISIT,
+        -- Visit Skill
+        CASE 
+            WHEN ANPROVIDERPOSITION IN (1,2,6,7,12) 
+            THEN ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE)
+            ELSE 0 
+        END AS ANVISITSKILL,
+
+        CASE 
+            WHEN ANGP < 1 THEN 0
+            WHEN ANGP < 15 THEN 1 
+            WHEN ANGP < 29 THEN 2
+            WHEN ANGP < 35 THEN 3
+            ELSE 4
+        END AS ANVISITTIMING,
+        
+        COALESCE(
+            CASE 
+                WHEN ANGP < 1 THEN 0
+                WHEN ANGP < 15 THEN 1
+                WHEN ANGP < 29 THEN 2
+                WHEN ANGP < 35 THEN 3
+                ELSE 4
+            END,
+            MAX(CASE 
+                    WHEN ANGP < 1 THEN 0
+                    WHEN ANGP < 15 THEN 1
+                    WHEN ANGP < 29 THEN 2
+                    WHEN ANGP < 35 THEN 3
+                    ELSE 4
+                END) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE 
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
+            ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE)
+        ) AS ANVTCOUNT
+        -- Visit Timing Skill
+         CASE 
+            WHEN ANPROVIDERPOSITION IN (1,2,6,7,12) 
+            THEN SUM(1) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE 
+                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+            ELSE 0
+        END AS ANVISITTIMINGSKILL, 
+
+    FROM TBL_ANC
+    WHERE ANPROJECT = 'P-008'
+    AND ANSTATUS < 3
+) AS CTE ON A.ID = CTE.ID
+SET 
+    A.ANVISIT = CTE.ANVISIT,
+    A.ANVISITSKILL = CTE.ANVISITSKILL,
+    A.ANVISITTIMING = CTE.ANVISITTIMING,
+    A.ANVISITTIMINGSKILL = CTE.ANVISITTIMINGSKILL,
+    A.ANVTCOUNT = CTE.ANVTCOUNT;
+
+    -- ANPROVIDEDDATE BETWEEN '2024-12-26' AND '2025-03-25'
+    -- AND 
+
+
+    

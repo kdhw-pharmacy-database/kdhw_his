@@ -1,0 +1,1612 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Division {
+  id        Int     @id @default(autoincrement())
+  divId     String? @unique @map("DIV_ID") @db.VarChar(7)
+  divName   String? @map("DIV_NAME") @db.VarChar(100)
+  divNameMM String? @map("DIV_NAMEMM") @db.VarChar(225)
+
+  township Township[]
+
+  @@map("TBL_DIVISION")
+}
+
+model Township {
+  id           Int     @id @default(autoincrement())
+  tspId        String? @unique @map("TSP_ID") @db.VarChar(100)
+  tspName      String? @map("TSP_NAME") @db.VarChar(100)
+  tspShortName String? @map("TSP_SHORTNAME") @db.VarChar(100)
+  divId        String? @map("DIV_ID") @db.VarChar(50)
+  tspLat       Float?  @map("TSP_LAT") @db.Double
+  tspLong      Float?  @map("TSP_LONG") @db.Double
+
+  villages Village[]
+  ancs     Anc[]
+  division Division?  @relation(fields: [divId], references: [divId])
+  delis    Delivery[]
+  pncs     Pnc[]
+  fps      Fp[]
+  rhs      Rh[]
+  gm       Gm[]
+  medopds  MedOpd[]
+  // Relations from MDSRReport
+  // deceasedTsp MDSRReport[] @relation("DeceasedTownship")
+  // facilityTsp MDSRReport[] @relation("FacilityTownship")
+  // reporterTsp MDSRReport[] @relation("ReporterTownship")
+
+  @@map("TBL_TOWNSHIP")
+}
+
+model Village {
+  id               Int     @id @default(autoincrement())
+  villageCode      String? @unique @map("VILLAGE_CODE") @db.VarChar(20)
+  villageName      String? @map("VILLAGE_NAME") @db.VarChar(100)
+  villageNameMM    String? @map("VILLAGE_NAMEMM") @db.VarChar(100)
+  villageMalePop   Int?    @default(0) @map("VILLAGE_MALEPOP")
+  villageFemalePop Int?    @default(0) @map("VILLAGE_FEMALEPOP")
+  villageLatitude  Float?  @default(0.0) @map("VILLAGE_LATITUDE") @db.Double
+  villageLongitude Float?  @default(0.0) @map("VILLAGE_LONGITUDE") @db.Double
+  villageHousehold Int?    @default(0) @map("VILLAGE_HOUSEHOLD")
+  tspId            String? @map("TSP_ID") @db.VarChar(100)
+  tspIdeho         String? @map("TSP_IDEHO") @db.VarChar(100)
+  villageStatus    Int?    @default(0) @map("VILLAGE_STATUS")
+
+  patients        Patient[]
+  cfrms           Cfrm[]
+  township        Township?        @relation(fields: [tspId], references: [tspId])
+  // Define relationship to VillageOrgProj
+  villageOrgProjs VillageOrgProj[]
+  deliverys       Delivery[]
+  pncs            Pnc[]
+  fps             Fp[]
+  rhs             Rh[]
+  gms             Gm[]
+  medopds         MedOpd[]
+  surgopds        SurgOpd[]
+  ipds            Ipd[]
+  ancs            Anc[]
+
+  // reporterReports MDSRReport[] @relation("ReporterVillage")
+  // DeceasedVillage MDSRReport[] @relation("DeceasedVillage")
+
+  @@map("TBL_VILLAGE")
+}
+
+model Clinic {
+  id      Int     @id @default(autoincrement())
+  clnId   String? @unique @map("CLN_ID") @db.VarChar(100)
+  clnName String? @map("CLN_NAME") @db.VarChar(100)
+  clnTsp  String? @map("CLN_TSP") @db.VarChar(100)
+  ehoTsp  String? @map("EHO_TSP") @db.VarChar(50)
+  clnPop  Int?    @default(0) @map("CLN_POP") @db.Int
+
+  ancs           Anc[]
+  deliverys      Delivery[]
+  pncs           Pnc[]
+  fps            Fp[]
+  rhs            Rh[]
+  gms            Gm[]
+  medopds        MedOpd[]
+  surgopds       SurgOpd[]
+  ipds           Ipd[]
+  villageOrgProj VillageOrgProj[]
+
+  @@map("TBL_CLINIC")
+}
+
+model Org {
+  id           Int     @id @default(autoincrement()) @map("ID")
+  orgId        String? @unique @map("ORG_ID") @db.VarChar(10)
+  orgName      String? @map("ORG_NAME") @db.VarChar(100)
+  orgShortName String? @map("ORG_SHORTNAME") @db.VarChar(100)
+
+  patients  Patient[]
+  users     User[]
+  ancs      Anc[]
+  deliverys Delivery[]
+  pncs      Pnc[]
+  fps       Fp[]
+  rhs       Rh[]
+  gms       Gm[]
+  cfrms     Cfrm[]
+  medopds   MedOpd[]
+  surgopds  SurgOpd[]
+  ipds      Ipd[]
+  // MDSRReport MDSRReport[]
+
+  @@map("TBL_ORG")
+}
+
+model Project {
+  projectId          String    @id @map("PROJECT_ID") @db.VarChar(10)
+  projectName        String    @map("PROJECT_NAME") @db.VarChar(100)
+  donorId            String?   @map("DONOR_ID") @db.VarChar(10)
+  projectStartDate   DateTime? @map("PROJECT_STARTDATE") @db.Date
+  projectEndDate     DateTime? @map("PROJECT_ENDDATE") @db.Date
+  projectDescription String?   @map("PROJECT_DESCRIPTION") @db.VarChar(255)
+  projectStatus      Int?      @map("PROJECT_STATUS") @db.Int
+
+  cfrms          Cfrm[]
+  deliverys      Delivery[]
+  ancs           Anc[]
+  pncs           Pnc[]
+  fps            Fp[]
+  rhs            Rh[]
+  gms            Gm[]
+  medopds        MedOpd[]
+  surgopds       SurgOpd[]
+  ipds           Ipd[]
+  villageOrgProj VillageOrgProj[]
+  // MDSRReport     MDSRReport[]
+
+  @@map("TBL_PROJECT")
+}
+
+model Donor {
+  donorId        String    @id @map("DONOR_ID") @db.VarChar(10)
+  donorName      String?   @map("DONOR_NAME") @db.VarChar(100)
+  donorShortName String?   @map("DONOR_SHORTNAME") @db.VarChar(10)
+  grantName      String?   @map("GRANT_NAME") @db.VarChar(45)
+  startDate      DateTime? @map("START_DATE") @db.Date
+  endDate        DateTime? @map("END_DATE") @db.Date
+
+  deliverys Delivery[]
+  ancs      Anc[]
+  pncs      Pnc[]
+  fps       Fp[]
+  rhs       Rh[]
+  gms       Gm[]
+  medopds   MedOpd[]
+  surgopds  SurgOpd[]
+  ipds      Ipd[]
+
+  @@map("TBL_DONOR")
+}
+
+model User {
+  userId       Int       @id @default(autoincrement()) @map("USER_ID") @db.Int
+  userFullName String?   @map("USER_FULL_NAME") @db.VarChar(100)
+  userOrg      String?   @map("USER_ORG") @db.VarChar(100)
+  userName     String?   @unique @map("USER_NAME") @db.VarChar(100)
+  userType     String?   @map("USER_TYPE") @db.VarChar(100)
+  userPassword String?   @map("USER_PASSWORD") @db.VarChar(1000)
+  createdBy    String?   @map("CREATED_BY") @db.VarChar(100)
+  createdDate  DateTime? @map("CREATED_DATE") @db.Date
+  userStatus   Int?      @map("USER_STATUS") @db.Int
+  userSalt     String?   @map("USER_SALT") @db.VarChar(20)
+  userExpired  DateTime? @map("USER_EXPIRED") @db.Date
+  userCln      String?   @map("USER_CLN") @db.VarChar(20)
+  role         Role?     @relation(fields: [roleId], references: [id])
+  roleId       Int?
+
+  actions      UserActionRecord[]
+  sessions     UserSession[]
+  organization Org?               @relation(fields: [userOrg], references: [orgId])
+
+  @@map("TBL_USER")
+}
+
+model District {
+  id                Int     @id @default(autoincrement()) @map("ID")
+  knuDistrictCode   String? @map("KNU_District_Code")
+  knuDistrictNameEN String? @map("KNU_District_Name_EN")
+
+  @@map("TBL_DISTRICT")
+}
+
+model EHOTownship {
+  id                Int     @id @default(autoincrement()) @map("ID")
+  knuDistrictCode   String? @map("KNU_District_Code")
+  knuDistrictNameEN String? @map("KNU_District_Name_EN")
+  townshipId        String? @unique @map("Township_ID")
+  townshipName      String? @map("Township_Name")
+
+  @@map("TBL_EHOTOWNSHIP")
+}
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  permissions Permission[]
+  users       User[]
+}
+
+model Permission {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  roles Role[]
+}
+
+model Patient {
+  id            Int       @id @default(autoincrement()) @map("ID")
+  regId         String    @unique @map("REGID") @db.VarChar(20)
+  regName       String    @map("REGNAME") @db.VarChar(100)
+  regDate       DateTime  @map("REGDATE") @db.Date
+  regOrg        String    @map("REGORG") @db.VarChar(10)
+  regPlace      Int?      @map("REGPLACE") @db.Int
+  regVillage    String    @map("REGVILLAGE") @db.VarChar(20)
+  regAge        Int?      @map("REGAGE") @db.Int
+  regAgeUnit    Int?      @map("REGAGEUNIT") @db.Int
+  regSex        Int?      @map("REGSEX") @db.Int
+  regType       Int?      @map("REGTYPE") @db.Int
+  regEdu        Int?      @map("REGEDU") @db.Int
+  regJob        String?   @map("REGJOB") @db.VarChar(30)
+  regMarital    Int?      @map("REGMARITAL") @db.Int
+  regSpouse     String?   @map("REGSPOUSE") @db.VarChar(30)
+  regMother     String?   @map("REGMOTHER") @db.VarChar(30)
+  regFather     String?   @map("REGFATHER") @db.VarChar(30)
+  regAddress    String?   @map("REGADDRESS") @db.VarChar(100)
+  regPh         String?   @map("REGPH") @db.VarChar(30)
+  regEthnic     String?   @map("REGETHNIC") @db.VarChar(100)
+  regRefFrom    String?   @map("REGREFFROM") @db.VarChar(1000)
+  regRemark     String?   @map("REGREMARK") @db.VarChar(255)
+  regUsrLogin   String?   @map("REGUSRLOGIN") @db.VarChar(100)
+  regInsert     DateTime? @map("REGINSERT") @db.Timestamp(6)
+  regUpdate     DateTime? @map("REGUPDATE") @db.Timestamp(6)
+  regStatus     Int?      @default(0) @map("REGSTATUS") @db.Int
+  regSync       Int?      @default(0) @map("REGSYNC") @db.Int
+  regMigrant    Int?      @map("REGMIGRANT") @db.Int
+  regIdp        Int?      @map("REGIDP") @db.Int
+  regDsee       Int?      @map("REGDSEE") @db.Int
+  regDhear      Int?      @map("REGDHEAR") @db.Int
+  regDwalk      Int?      @map("REGDWALK") @db.Int
+  regDrembr     Int?      @map("REGDREMBR") @db.Int
+  regDwash      Int?      @map("REGDWASH") @db.Int
+  regDcommu     Int?      @map("REGDCOMMU") @db.Int
+  regEthnicO    String?   @map("REGETHNICO") @db.VarChar(100)
+  regDisability Int?      @map("REGDISABILITY") @db.Int
+
+  village      Village? @relation(fields: [regVillage], references: [villageCode])
+  organization Org?     @relation(fields: [regOrg], references: [orgId])
+
+  ancs      Anc[]
+  labs      Lab[]
+  deliverys Delivery[]
+  pncs      Pnc[]
+  fps       Fp[]
+  rhs       Rh[]
+  gms       Gm[]
+  medopds   MedOpd[]
+  surgopds  SurgOpd[]
+  ipds      Ipd[]
+
+  @@map("TBL_REG")
+}
+
+model Anc {
+  id                     Int       @id @default(autoincrement()) @map("ID")
+  anRegId                String?   @map("ANREGID") @db.VarChar(20)
+  anProvidedDate         DateTime? @map("ANPROVIDEDDATE") @db.Date
+  anType                 Int?      @map("ANTYPE")
+  anDonor                String?   @map("ANDONOR") @db.VarChar(10)
+  anOrg                  String?   @map("ANORG") @db.VarChar(10)
+  anProject              String?   @map("ANPROJECT") @db.VarChar(10)
+  anTsp                  String?   @map("ANTSP") @db.VarChar(100)
+  anPlace                Int?      @map("ANPLACE")
+  anVillage              String?   @map("ANVILLAGE") @db.VarChar(20)
+  anOtherVillage         String?   @map("ANOTHERVILLAGE") @db.VarChar(100)
+  anLate                 Int?      @default(0) @map("ANLATE")
+  anProviderName         String?   @map("ANPROVIDERNAME") @db.VarChar(30)
+  anProviderPosition     Int?      @map("ANPROVIDERPOSITION")
+  anUsrLogin             String?   @map("ANUSRLOGIN") @db.VarChar(100)
+  anLmp                  DateTime? @map("ANLMP") @db.Date
+  anEdd                  DateTime? @map("ANEDD") @db.Date
+  anFirstMens            Int?      @map("ANFIRSTMENS")
+  anMarriage             Int?      @map("ANMARRIAGE")
+  anYoungestChild        Int?      @map("ANYOUNGESTCHILD")
+  anG                    Int?      @map("ANG")
+  anP                    Int?      @map("ANP")
+  anA                    Int?      @map("ANA")
+  anWt                   Float?    @map("ANWT") @db.Float
+  anHt                   Float?    @map("ANHT") @db.Float
+  anMuac                 Float?    @map("ANMUAC") @db.Float
+  anBp                   String?   @default("000/00") @map("ANBP") @db.VarChar(10)
+  anPr                   Int?      @map("ANPR")
+  anRr                   Int?      @map("ANRR")
+  anTemp                 Float?    @map("ANTEMP") @db.Float
+  anGp                   Int?      @map("ANGP")
+  anEdema                Int?      @map("ANODEMA")
+  anNoFetus              Int?      @map("ANNOFETUS")
+  anLie                  Int?      @map("ANLIE")
+  anPresentation         Int?      @map("ANPRESENTATION")
+  anFundalHt             Int?      @map("ANFUNDALHT")
+  anFhs                  Int?      @map("ANFHS")
+  anOther                String?   @map("ANOTHER") @db.VarChar(1000)
+  anLab                  Int?      @default(0) @map("ANLAB")
+  anFa                   Int?      @map("ANFA")
+  anFeSo4                Int?      @map("ANFESO4")
+  anFc                   Int?      @map("ANFC")
+  anB1                   Int?      @map("ANB1")
+  anDeworm1              Int?      @map("ANDEWORM1")
+  anTt1                  Int?      @map("ANTT1")
+  anCdk                  Int?      @map("ANCDK")
+  anNbk                  Int?      @map("ANNBK")
+  anDirectComplication   Int?      @map("ANDIRECTCOMPLICATION")
+  anIndirectComplication Int?      @map("ANINDIRECTCOMPLICATION")
+  anIndirectOther        String?   @map("ANINDIRECTOTHER") @db.VarChar(1000)
+  anIndirectDx           String?   @map("ANINDIRECTDX") @db.VarChar(1000)
+  anIndirectTx           String?   @map("ANINDIRECTTX") @db.VarChar(1000)
+  anHe1                  Int?      @map("ANHE1")
+  anHe2                  Int?      @map("ANHE2")
+  anHe3                  Int?      @map("ANHE3")
+  anHe4                  Int?      @map("ANHE4")
+  anHe5                  Int?      @map("ANHE5")
+  anHe6                  Int?      @map("ANHE6")
+  anHe7                  Int?      @map("ANHE7")
+  anHe8                  Int?      @map("ANHE8")
+  anOutcome              Int?      @map("ANOUTCOME")
+  anRefTo                Int?      @map("ANREFTO")
+  anRefToOther           String?   @map("ANREFTOOTHER") @db.VarChar(1000)
+  anRefReason            String?   @map("ANREFREASON") @db.VarChar(1000)
+  anDeathReason          String?   @map("ANDEATHREASON") @db.VarChar(1000)
+  anVisit                Int?      @map("ANVISIT")
+  anHe9                  Int?      @map("ANHE9")
+  anHe10                 Int?      @map("ANHE10")
+  anHe11                 Int?      @map("ANHE11")
+  anHe12                 Int?      @map("ANHE12")
+  anHe13                 Int?      @map("ANHE13")
+  anFirstPreg            Int?      @map("ANFIRSTPREG")
+  anHygKit               Int?      @map("ANHYGKIT")
+  anB1Unit               Int?      @map("ANB1UNIT")
+  anAge                  Int?      @map("ANAGE")
+  anAgeUnit              Int?      @map("ANAGEUNIT")
+  anVtCount              Int?      @map("ANVTCOUNT")
+  anTempUnit             Int?      @map("ANTEMPUNIT")
+  anVisitSkill           Int?      @map("ANVISITSKILL")
+  anVisitTimingSkill     Int?      @map("ANVISITTIMINGSKILL")
+  anDeworm2              Int?      @map("ANDEWORM2")
+  anTt2                  Int?      @map("ANTT2")
+  anClnId                String?   @map("ANCLNID") @db.VarChar(10)
+  anInsert               DateTime? @map("ANINSERT") @db.Timestamp(6)
+  anUpdate               DateTime? @map("ANUPDATE") @db.Timestamp(6)
+  anStatus               Int?      @default(0) @map("ANSTATUS")
+  anSync                 Int?      @default(0) @map("ANSYNC")
+  anVisitTiming          Int?      @map("ANVISITTIMING")
+  anType2                Int?      @map("ANTYPE2")
+  anMigrant              Int?      @map("ANMIGRANT")
+  anIdp                  Int?      @map("ANIDP")
+  anDsee                 Int?      @map("ANDSEE")
+  anDhear                Int?      @map("ANDHEAR")
+  anDwalk                Int?      @map("ANDWALK")
+  anDrembr               Int?      @map("ANDREMBR")
+  anDwash                Int?      @map("ANDWASH")
+  anDcommu               Int?      @map("ANDCOMMU")
+  anDisability           Int?      @map("ANDISABILITY")
+  anFaFeSo4              Float?    @map("ANFAFESO4") @db.Float
+
+  patient      Patient?  @relation(fields: [anRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [anClnId], references: [clnId])
+  organization Org?      @relation(fields: [anOrg], references: [orgId])
+  project      Project?  @relation(fields: [anProject], references: [projectId])
+  donor        Donor?    @relation(fields: [anDonor], references: [donorId])
+  village      Village?  @relation(fields: [anVillage], references: [villageCode])
+  township     Township? @relation(fields: [anTsp], references: [tspId])
+
+  @@map("TBL_ANC")
+}
+
+model Lab {
+  id              Int       @id @map("ID")
+  labRegId        String?   @map("LABREGID") @db.VarChar(20)
+  labProvidedDate DateTime? @map("LABPROVIDEDDATE") @db.Date
+  labPlace        Int?      @map("LABPLACE")
+  labVillage      String?   @map("LABVILLAGE") @db.VarChar(20)
+  labRdt          Int?      @map("LABRDT")
+  labMicroscopic  Int?      @map("LABMICROSCOPIC")
+  labHb           Float?    @map("LABHB")
+  labBg           Int?      @map("LABBG")
+  labRh           Int?      @map("LABRH")
+  labUcg          Int?      @map("LABUCG")
+  labUSugar       Int?      @map("LABUSUGAR")
+  labUProtein     Int?      @map("LABUPROTEIN")
+  labGono         Int?      @map("LABGONO")
+  labTricho       Int?      @map("LABTRICHO")
+  labCandida      Int?      @map("LABCANDIDA")
+  labRpr          Int?      @map("LABRPR")
+  labTpha         Int?      @map("LABTPHA")
+  labVdrl         Int?      @map("LABVDRL")
+  labHiv          Int?      @map("LABHIV")
+  labHbv          Int?      @map("LABHBV")
+  labHcv          Int?      @map("LABHCV")
+  labSsource      String?   @map("LABSSOURCE") @db.VarChar(20)
+  labOther        String?   @map("LABOTHER") @db.VarChar(1000)
+  labRbs          Float?    @default(0.0) @map("LABRBS") @db.Float
+  labOrg          String?   @map("LABORG") @db.VarChar(10)
+  labInsert       DateTime? @map("LABINSERT") @db.Timestamp(6)
+  labUpdate       DateTime? @map("LABUPDATE") @db.Timestamp(6)
+  labStatus       Int?      @default(0) @map("LABSTATUS")
+  labSync         Int?      @default(0) @map("LABSYNC")
+  labTest         Int?      @default(0) @map("LABTEST")
+
+  patient Patient? @relation(fields: [labRegId], references: [regId])
+
+  @@unique([id, labOrg, labSsource]) // Composite unique constraint
+  @@map("TBL_LAB")
+}
+
+model VillageOrgProj {
+  id          Int       @id @default(autoincrement()) @map("ID")
+  villageCode String?   @map("VILLAGE_CODE") @db.VarChar(20)
+  orgCode     String?   @map("ORG_CODE") @db.VarChar(10)
+  projCode    String?   @map("PROJ_CODE") @db.VarChar(10)
+  tspCode     String?   @map("TSP_CODE") @db.VarChar(20)
+  clnCode     String?   @map("CLN_CODE") @db.VarChar(20)
+  vopStatus   Int?      @default(0) @map("VOP_STATUS") // BIGINT to Int
+  vopInsert   DateTime? @map("VOP_INSERT") @db.Timestamp(6)
+  vopUpdate   DateTime? @map("VOP_UPDATE") @db.Timestamp(6)
+  vopRemark   String?   @map("VOP_REMARK") @db.VarChar(255)
+  vopVlt      Int?      @default(0) @map("VOP_VLT") // BIGINT to Int
+  vopInfomx   Int?      @default(0) @map("VOP_INFOMX") // BIGINT to Int
+  vopMpop     Int?      @map("VOP_MPOP") // BIGINT to Int
+  vopFpop     Int?      @map("VOP_FPOP") // BIGINT to Int
+  vopHhold    Int?      @map("VOP_HHOLD") // BIGINT to Int
+  // Define relationship to Village
+  village     Village?  @relation(fields: [villageCode], references: [villageCode])
+  clinic      Clinic?   @relation(fields: [clnCode], references: [clnId])
+  project     Project?  @relation(fields: [projCode], references: [projectId])
+
+  @@map("TBL_VILLAGE_ORG_PROJ") // Map model to table name
+}
+
+model Delivery {
+  id                   Int       @id @default(autoincrement())
+  deliRegId            String    @map("DELIREGID") @db.VarChar(20)
+  deliProvidedDate     DateTime  @map("DELIPROVIDEDDATE")
+  deliDonor            String?   @map("DELIDONOR") @db.VarChar(10)
+  deliOrg              String?   @map("DELIORG") @db.VarChar(10)
+  deliProject          String?   @map("DELIPROJECT") @db.VarChar(10)
+  deliTsp              String?   @map("DELITSP") @db.VarChar(100)
+  deliVillage          String?   @map("DELIVILLAGE") @db.VarChar(20)
+  deliOtherVillage     String?   @map("DELIOTHERVILLAGE") @db.VarChar(100)
+  deliLate             Int?      @default(0) @map("DELILATE")
+  deliProviderName     String?   @map("DELIPROVIDERNAME") @db.VarChar(30)
+  deliProviderPosition Int?      @map("DELIPROVIDERPOSITION")
+  deliUsrLogin         String?   @map("DELIUSRLOGIN") @db.VarChar(100)
+  deliDefectOther      String?   @map("DELIDEFECTOTHER") @db.VarChar(1000)
+  deliMComplication    String?   @map("DELIMCOMPLICATION") @db.VarChar(1000)
+  deliMProcedure       String?   @map("DELIMPROCEDURE") @db.VarChar(1000)
+  deliMTx              String?   @map("DELIMTX") @db.VarChar(1000)
+  deliMRefReason       String?   @map("DELIMREFREASON") @db.VarChar(1000)
+  deliMDeathReason     String?   @map("DELIMDEATHREASON") @db.VarChar(1000)
+  deliBRefReason       String?   @map("DELIBREFREASON") @db.VarChar(1000)
+  deliBDeathReason     String?   @map("DELIBDEATHREASON") @db.VarChar(1000)
+  deliAge              Int?      @map("DELIAGE")
+  deliType             Int?      @map("DELITYPE")
+  deliPlace            Int?      @map("DELIPLACE")
+  deliDeliType         Int?      @map("DELIDELITYPE")
+  deliGp               Int?      @map("DELIGP")
+  deliG                Int?      @map("DELIG")
+  deliP                Int?      @map("DELIP")
+  deliA                Int?      @map("DELIA")
+  deliEpi              Int?      @map("DELIEPI")
+  deliDefect           Int?      @map("DELIDEFECT")
+  deliPN6              Int?      @map("DELIPN6")
+  deliLab              Int?      @default(0) @map("DELILAB")
+  deliMOutcome         Int?      @map("DELIMOUTCOME")
+  deliMRefTo           Int?      @map("DELIMREFTO")
+  deliBOutcome         Int?      @map("DELIBOUTCOME")
+  deliBDeliOutcome     Int?      @map("DELIBDELIOUTCOME")
+  deliBSex1            Int?      @map("DELIBSEX1")
+  deliBApgar1          Int?      @map("DELIBAPGAR1")
+  deliResTowel         Int?      @map("DELRESTOWEL")
+  deliResMask          Int?      @map("DELIRESMASK")
+  deliResSuction       Int?      @map("DELIRESSUCTION")
+  deliResCompression   Int?      @map("DELIRESCOMPRESSION")
+  deliResStimulation   Int?      @map("DELIRESSTIMULATION")
+  deliBCCut1           Int?      @map("DELIBCCUT1")
+  deliBBF1             Int?      @map("DELIBBF1")
+  deliBRefTo           Int?      @map("DELIBREFTO")
+  deliBWT1             Float?    @map("DELIBWT1")
+  deliAnSelfRep        Int?      @map("DELIANSELFREP")
+  deliPOFDelivery      Int?      @map("DELIPOFDELIVERY")
+  deliTemp             Float?    @map("DELITEMP")
+  deliPR               Int?      @map("DELIPR")
+  deliBP               String?   @default("000/00") @map("DELIBP") @db.VarChar(10)
+  deliBSex2            Int?      @map("DELIBSEX2")
+  deliBWT2             Float?    @map("DELIBWT2")
+  deliBBF2             Int?      @map("DELIBBF2")
+  deliBBF3             Int?      @map("DELIBBF3")
+  deliAgeUnit          Int?      @map("DELIAGEUNIT")
+  deliTempUnit         Int?      @map("DELITEMPUNIT")
+  deliClnId            String?   @map("DELICLNID") @db.VarChar(10)
+  deliBApgar2          Int?      @map("DELIBAPGAR2")
+  deliBApgar3          Int?      @map("DELIBAPGAR3")
+  deliBSex3            Int?      @map("DELIBSEX3")
+  deliBWT3             Float?    @map("DELIBWT3")
+  deliBCCut2           Int?      @map("DELIBCCUT2")
+  deliBCCut3           Int?      @map("DELIBCCUT3")
+  deliAdmissionDate    DateTime? @map("DELIADMISSIONDATE")
+  deliInsert           DateTime? @map("DELIINSERT")
+  deliUpdate           DateTime? @map("DELIUPDATE")
+  deliStatus           Int?      @default(0) @map("DELISTATUS")
+  deliSync             Int?      @default(0) @map("DELISYNC")
+  deliRemark           String?   @map("DELIREMARK") @db.VarChar(255)
+  deliTime             DateTime? @map("DELITIME")
+  deliMigrant          Int?      @map("DELIMIGRANT")
+  deliIDP              Int?      @map("DELIIDP")
+  deliDSee             Int?      @map("DELIDSEE")
+  deliDHear            Int?      @map("DELIDHEAR")
+  deliDWalk            Int?      @map("DELIDWALK")
+  deliDRembr           Int?      @map("DELIDREMBR")
+  deliDWash            Int?      @map("DELIDWASH")
+  deliDCommu           Int?      @map("DELIDCOMMU")
+  deliDisability       Int?      @map("DELIDISABILITY")
+
+  patient      Patient?  @relation(fields: [deliRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [deliClnId], references: [clnId])
+  organization Org?      @relation(fields: [deliOrg], references: [orgId])
+  project      Project?  @relation(fields: [deliProject], references: [projectId])
+  donor        Donor?    @relation(fields: [deliDonor], references: [donorId])
+  village      Village?  @relation(fields: [deliVillage], references: [villageCode])
+  township     Township? @relation(fields: [deliTsp], references: [tspId])
+
+  @@map("TBL_DELIVERY")
+}
+
+model Pnc {
+  id                 Int       @id @default(autoincrement())
+  pnRegId            String    @map("PNREGID") @db.VarChar(20)
+  pnProvidedDate     DateTime? @map("PNPROVIDEDDATE")
+  pnAge              Int?      @map("PNAGE")
+  pnType             Int?      @map("PNTYPE")
+  pnDonor            String?   @map("PNDONOR") @db.VarChar(10)
+  pnOrg              String?   @map("PNORG") @db.VarChar(10)
+  pnProject          String?   @map("PNPROJECT") @db.VarChar(10)
+  pnTsp              String?   @map("PNTSP") @db.VarChar(100)
+  pnPlace            Int?      @map("PNPLACE")
+  pnVillage          String?   @map("PNVILLAGE") @db.VarChar(20)
+  pnOtherVillage     String?   @map("PNOTHERVILLAGE") @db.VarChar(100)
+  pnLate             Int?      @default(0) @map("PNLATE")
+  pnProviderName     String?   @map("PNPROVIDERNAME") @db.VarChar(30)
+  pnAnSelfRep        Int?      @map("PNANSELFREP")
+  pnProviderPosition Int?      @map("PNPROVIDERPOSITION")
+  pnUsrLogin         String?   @map("PNUSRLOGIN") @db.VarChar(100)
+  pnWt               Float?    @map("PNWT")
+  pnHt               Float?    @map("PNHT")
+  pnBp               String?   @default("000/00") @map("PNBP") @db.VarChar(10)
+  pnPr               Int?      @map("PNPR")
+  pnRr               Int?      @map("PNRR")
+  pnTemp             Float?    @map("PNTEMP")
+  pnP                Int?      @map("PNP")
+  pnA                Int?      @map("PNA")
+  pnAnaemia          Int?      @map("PNANAEMIA")
+  pnNipple           Int?      @map("PNNIPPLE")
+  pnUtrContraction   Int?      @map("PNUTRCONTRACTION")
+  pnVagBleeding      Int?      @map("PNVAGBLEEDING")
+  pnWoundCond        Int?      @map("PNWOUNDCOND")
+  pnLab              Int       @default(0) @map("PNLAB")
+  pnSepsis           Int?      @map("PNSEPSIS")
+  pnPph              Int?      @map("PNPPH")
+  pnRpoc             Int?      @map("PNRPOC")
+  pnEclampsia        Int?      @map("PNECLAMPSIA")
+  pnBtAbscess        Int?      @map("PNBTABSCESS")
+  pnInf              Int?      @map("PNINF")
+  pnMalaria          Int?      @map("PNMALARIA")
+  pnTransfusion      Int?      @map("PNTRANSFUSION")
+  pnMva              Int?      @map("PNMVA")
+  pnRemovalPlacenta  Int?      @map("PNREMOVALPLACENTA")
+  pnOxytocin         Int?      @map("PNOXYTOCIN")
+  pnAntibioticInj    Int?      @map("PNANTIBIOTICINJ")
+  pnMiso             Int?      @map("PNMISO")
+  pnAnticonvulsant   Int?      @map("PNANTICONVULSANT")
+  pnMalariaTx        Int?      @map("PNMALARIATX")
+  pnB1               Int?      @map("PNB1")
+  pnVitA             Int?      @map("PNVITA")
+  pnFeSo4            Int?      @map("PNFESO4")
+  pnFp               Int?      @map("PNFP")
+  pnOutcome          Int?      @map("PNOUTCOME")
+  pnRefTo            Int?      @map("PNREFTO")
+  pnRefToOther       String?   @map("PNREFTOOTHER") @db.VarChar(255)
+  pnRefReason        String?   @map("PNREFREASON") @db.VarChar(255)
+  pnDeathReason      String?   @map("PNDEATHREASON") @db.VarChar(255)
+  pnInsert           DateTime? @map("PNINSERT")
+  pnHe               Int?      @map("PNHE")
+  pnDDeli            DateTime? @map("PNDDELI")
+  pn3Days            Int?      @map("PN3DAYS")
+  pnB1Unit           Int?      @map("PNB1UNIT")
+  pnAntibioticPo     Int?      @map("PNANTIBIOTICPO")
+  pnTeo              Int?      @map("PNTEO")
+  pnTx               Int?      @map("PNTX")
+  pnDxOther          String?   @map("PNDXOTHER") @db.VarChar(1000)
+  pnTxOther          String?   @map("PNTXOTHER") @db.VarChar(1000)
+  pnAgeUnit          Int?      @map("PNAGEUNIT")
+  pnDx               Int?      @map("PNDX")
+  pnTempUnit         Int?      @map("PNTEMPUNIT")
+  pnVitAUnit         Int?      @map("PNVITAUNIT")
+  pnClnId            String?   @map("PNCLNID") @db.VarChar(10)
+  pnUpdate           DateTime? @map("PNUPDATE")
+  pnStatus           Int       @default(0) @map("PNSTATUS")
+  pnSync             Int       @default(0) @map("PNSYNC")
+  pnRemark           String?   @map("PNREMARK") @db.VarChar(1000)
+  pnNbc              Int?      @default(0) @map("PNNBC")
+  pnMigrant          Int?      @map("PNMIGRANT")
+  pnIdp              Int?      @map("PNIDP")
+  pnDSee             Int?      @map("PNDSEE")
+  pnDHear            Int?      @map("PNDHEAR")
+  pnDWalk            Int?      @map("PNDWALK")
+  pnDRembr           Int?      @map("PNDREMBR")
+  pnDWash            Int?      @map("PNDWASH")
+  pnDCommu           Int?      @map("PNDCOMMU")
+  pnDisability       Int?      @map("PNDISABILITY")
+  pnBSex1            Int?      @map("PNBSEX1")
+  pnBSex2            Int?      @map("PNBSEX2")
+  pnBSex3            Int?      @map("PNBSEX3")
+
+  patient      Patient?  @relation(fields: [pnRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [pnClnId], references: [clnId])
+  organization Org?      @relation(fields: [pnOrg], references: [orgId])
+  village      Village?  @relation(fields: [pnVillage], references: [villageCode])
+  project      Project?  @relation(fields: [pnProject], references: [projectId])
+  donor        Donor?    @relation(fields: [pnDonor], references: [donorId])
+  township     Township? @relation(fields: [pnTsp], references: [tspId])
+
+  @@map("TBL_PNC")
+}
+
+model Fp {
+  id                  Int       @id @default(autoincrement())
+  fpRegId             String    @map("FPREGID") @db.VarChar(20)
+  fpProvidedDate      DateTime? @map("FPPROVIDEDDATE")
+  fpType              Int?      @map("FPTYPE")
+  fpDonor             String?   @map("FPDONOR") @db.VarChar(10)
+  fpOrg               String?   @map("FPORG") @db.VarChar(10)
+  fpProject           String?   @map("FPPROJECT") @db.VarChar(10)
+  fpTsp               String?   @map("FPTSP") @db.VarChar(20)
+  fpPlace             Int?      @map("FPPLACE")
+  fpVillage           String?   @map("FPVILLAGE") @db.VarChar(20)
+  fpOtherVillage      String?   @map("FPOTHERVILLAGE") @db.VarChar(100)
+  fpLate              Int?      @default(0) @map("FPLATE")
+  fpProviderName      String?   @map("FPPROVIDERNAME") @db.VarChar(30)
+  fpProviderPosition  Int?      @map("FPPROVIDERPOSITION")
+  fpWt                Float?    @map("FPWT")
+  fpHt                Float?    @map("FPHT")
+  fpBp                String?   @default("000/000") @map("FPBP") @db.VarChar(10)
+  fpPr                Int?      @map("FPPR")
+  fpRr                Int?      @map("FPRR")
+  fpTemp              Float?    @map("FPTEMP")
+  fpFirstMens         Int?      @map("FPFIRSTMENS")
+  fpMarriage          Int?      @map("FPMARRIAGE")
+  fpYoungestChild     Int?      @map("FPYOUNGESTCHILD")
+  fpYoungestChildUnit Int?      @map("FPYOUNGESTCHILDUNIT")
+  fpP                 Int?      @map("FPP")
+  fpA                 Int?      @map("FPA")
+  fpReason            String?   @map("FPREASON") @db.VarChar(255)
+  fpMensCycle         Int?      @map("FPMENSCYCLE")
+  fpMensPain          Int?      @map("FPMENSPAIN")
+  fpVagBleeding       Int?      @map("FPVAGBLEEDING")
+  fpPreference        String?   @map("FPPREFERENCE") @db.VarChar(15)
+  fpLmp               DateTime? @map("FPLMP")
+  fpHisa              Int?      @map("FPHISA")
+  fpSexualContact     Int?      @map("FPSEXUALCONTACT")
+  fpCurrentMethod     String?   @map("FPCURRENTMETHOD") @db.VarChar(255)
+  fpCurrentMethodDur  String?   @map("FPCURRENTMETHODDUR") @db.VarChar(255)
+  fpCondomM           Int?      @map("FPCONDOMM")
+  fpCondomF           Int?      @map("FPCONDOMF")
+  fpDepo              Int?      @map("FPDEPO")
+  fpCoc               Int?      @map("FPCOC")
+  fpPop               Int?      @map("FPPOP")
+  fpEc                Int?      @map("FPEC")
+  fpImp3              Int?      @map("FPIMP3")
+  fpImp4              Int?      @map("FPIMP4")
+  fpImp5              Int?      @map("FPIMP5")
+  fpIudCu             Int?      @map("FPIUDCU")
+  fpIudMulti          Int?      @map("FPIUDMULTI")
+  fpNa                Int?      @map("FPNA")
+  fpFuDate            DateTime? @map("FPFUDATE")
+  fpRefImp            Int?      @map("FPREFIMP")
+  fpRefIud            Int?      @map("FPREFIUD")
+  fpRefTl             Int?      @map("FPREFTL")
+  fpRefVt             Int?      @map("FPREFVT")
+  fpCslFp             Int?      @map("FPCSLFP")
+  fpCslFer            Int?      @map("FPCSLFER")
+  fpCondomMbk         Int?      @map("FPCONDOMMBK")
+  fpCondomFbk         Int?      @map("FPCONDOMFBK")
+  fpEcBk              Int?      @map("FPECBK")
+  fpOutcome           Int?      @map("FPOUTCOME")
+  fpRefTo             Int?      @map("FPREFTO")
+  fpDeathReason       String?   @map("FPDEATHREASON") @db.VarChar(255)
+  fpUsrLogin          String?   @map("FPUSRLOGIN") @db.VarChar(30)
+  fpLab               Int?      @default(0) @map("FPLAB")
+  fpInsert            DateTime? @map("FPINSERT")
+  fpOffMethod         String?   @map("FPOFFMETHOD") @db.VarChar(1000)
+  fpRemark            String?   @map("FPREMARK") @db.VarChar(1000)
+  fpAge               Int?      @map("FPAGE")
+  fpAgeUnit           Int?      @map("FPAGEUNIT")
+  fpTempUnit          Int?      @map("FPTEMPUNIT")
+  fpClnId             String?   @map("FPCLNID") @db.VarChar(10)
+  fpDepoSc            Int?      @map("FPDEPOSC")
+  fpUpdate            DateTime? @map("FPUPDATE")
+  fpStatus            Int?      @default(0) @map("FPSTATUS")
+  fpSync              Int?      @default(0) @map("FPSYNC")
+  fpRemoval           Int?      @map("FPREMOVAL")
+  fpRefReason         String?   @map("FPREFREASON") @db.VarChar(1000)
+  fpRefToOther        String?   @map("FPREFTOOTHER") @db.VarChar(1000)
+  fpImsc              Int?      @map("FPIMSC")
+  fpMigrant           Int?      @map("FPMIGRANT")
+  fpIdp               Int?      @map("FPIDP")
+  fpDSee              Int?      @map("FPDSEE")
+  fpDHear             Int?      @map("FPDHEAR")
+  fpDWalk             Int?      @map("FPDWALK")
+  fpDRembr            Int?      @map("FPDREMBR")
+  fpDWash             Int?      @map("FPDWASH")
+  fpDCommu            Int?      @map("FPDCOMMU")
+  fpPreg              Int?      @map("FPPREG")
+  fpLacMother         Int?      @map("FPLACMOTHER")
+  fpDisability        Int?      @map("FPDISABILITY")
+
+  patient      Patient?  @relation(fields: [fpRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [fpClnId], references: [clnId])
+  organization Org?      @relation(fields: [fpOrg], references: [orgId])
+  village      Village?  @relation(fields: [fpVillage], references: [villageCode])
+  project      Project?  @relation(fields: [fpProject], references: [projectId])
+  donor        Donor?    @relation(fields: [fpDonor], references: [donorId])
+  township     Township? @relation(fields: [fpTsp], references: [tspId])
+
+  @@map("TBL_FP")
+}
+
+model Rh {
+  id                 Int       @id @default(autoincrement())
+  rhRegId            String    @map("RHREGID") @db.VarChar(20)
+  rhProvidedDate     DateTime? @map("RHPROVIDEDDATE")
+  rhType             Int?      @map("RHTYPE")
+  rhDonor            String?   @map("RHDONOR") @db.VarChar(10)
+  rhOrg              String?   @map("RHORG") @db.VarChar(10)
+  rhProject          String?   @map("RHPROJECT") @db.VarChar(10)
+  rhTsp              String?   @map("RHTSP") @db.VarChar(20)
+  rhPlace            Int?      @map("RHPLACE")
+  rhVillage          String?   @map("RHVILLAGE") @db.VarChar(20)
+  rhOtherVillage     String?   @map("RHOTHERVILLAGE") @db.VarChar(100)
+  rhLate             Int?      @default(0) @map("RHLATE")
+  rhProviderName     String?   @map("RHPROVIDERNAME") @db.VarChar(30)
+  rhProviderPosition Int?      @map("RHPROVIDERPOSITION")
+  rhWt               Float?    @map("RHWT")
+  rhHt               Float?    @map("RHHT")
+  rhBp               String    @default("000/000") @map("RHBP") @db.VarChar(10)
+  rhPr               Int?      @map("RHPR")
+  rhRr               Int?      @map("RHRR")
+  rhTemp             Float?    @map("RHTEMP")
+  rhPreg             Int?      @map("RHPREG")
+  rhLab              Int       @default(0) @map("RHLAB")
+  rhPac              Int?      @map("RHPAC")
+  rhGvb              Int?      @map("RHGVB")
+  rhDxOther          String?   @map("RHDXOTHER") @db.VarChar(255)
+  rhProcedure        String?   @map("RHPROCEDURE") @db.VarChar(255)
+  rhTx               String?   @map("RHTX") @db.VarChar(255)
+  rhOutcome          Int?      @map("RHOUTCOME")
+  rhDeathReason      String?   @map("RHDEATHREASON") @db.VarChar(255)
+  rhRefTo            Int?      @map("RHREFTO")
+  rhInsert           DateTime? @map("RHINSERT")
+  rhP                Int?      @map("RHP")
+  rhA                Int?      @map("RHA")
+  rhHe               Int?      @map("RHHE")
+  rhAge              Int?      @map("RHAGE")
+  rhAgeUnit          Int?      @map("RHAGEUNIT")
+  rhTempUnit         Int?      @map("RHTEMPUNIT")
+  rhClnId            String?   @map("RHCLNID") @db.VarChar(10)
+  rhRefReason        String?   @map("RHREFREASON") @db.VarChar(255)
+  rhUsrLogin         String?   @map("RHUSRLOGIN") @db.VarChar(30)
+  rhUpdate           DateTime? @map("RHUPDATE")
+  rhStatus           Int       @default(0) @map("RHSTATUS")
+  rhSync             Int       @default(0) @map("RHSYNC")
+  rhRemark           String?   @map("RHREMARK") @db.VarChar(255)
+  rhChiefComplain    String?   @map("RHCHEIFCOMPLAIN") @db.VarChar(1000)
+  rhRefToOther       String?   @map("RHREFTOOTHER") @db.VarChar(1000)
+  rhMigrant          Int?      @map("RHMIGRANT")
+  rhIdp              Int?      @map("RHIDP")
+  rhDSee             Int?      @map("RHDSEE")
+  rhDHear            Int?      @map("RHDHEAR")
+  rhDWalk            Int?      @map("RHDWALK")
+  rhDRembr           Int?      @map("RHDREMBR")
+  rhDWash            Int?      @map("RHDWASH")
+  rhDCommu           Int?      @map("RHDCOMMU")
+  rhLacMother        Int?      @map("RHLACMOTHER")
+  rhDisability       Int?      @map("RHDISABILITY")
+  rhViar             Int?      @map("RHVIAR")
+
+  patient      Patient?  @relation(fields: [rhRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [rhClnId], references: [clnId])
+  organization Org?      @relation(fields: [rhOrg], references: [orgId])
+  village      Village?  @relation(fields: [rhVillage], references: [villageCode])
+  project      Project?  @relation(fields: [rhProject], references: [projectId])
+  donor        Donor?    @relation(fields: [rhDonor], references: [donorId])
+  township     Township? @relation(fields: [rhTsp], references: [tspId])
+
+  @@map("TBL_RH")
+}
+
+model Diagnosis {
+  id        Int     @id @default(autoincrement())
+  dxCode    Int     @unique @default(0) @map("DXCODE")
+  diagnosis String? @map("DIAGNOSIS") @db.VarChar(255)
+  dxCpi     Int     @map("DXCPI")
+  dxChdn    Int     @map("DXCHDN")
+  dxSsdf    Int     @map("DXSSDF")
+  dxTnth    String? @map("DXTNTH") @db.VarChar(1000)
+  dxMnhc    Int     @map("DXMNHC")
+  dxIcd     Int     @map("DXICD")
+  dxIcd11   String? @map("DXICD11") @db.VarChar(20)
+
+  // Opposite relations for gmDx1, gmDx2, gmDx3
+  gmDx1Records Gm[] @relation("Diagnosis1")
+  gmDx2Records Gm[] @relation("Diagnosis2")
+  gmDx3Records Gm[] @relation("Diagnosis3")
+
+  // Opposite relations for mdeopdDx1, mdeopdDx2, mdeopdDx3
+  medopdDx1Records MedOpd[] @relation("Diagnosis1")
+  medopdDx2Records MedOpd[] @relation("Diagnosis2")
+  medopdDx3Records MedOpd[] @relation("Diagnosis3")
+
+  surgopdDx1Records SurgOpd[] @relation("Diagnosis1")
+  surgopdDx2Records SurgOpd[] @relation("Diagnosis2")
+  surgopdDx3Records SurgOpd[] @relation("Diagnosis3")
+
+  ipdDx1Records Ipd[] @relation("Diagnosis1")
+  ipdDx2Records Ipd[] @relation("Diagnosis2")
+  ipdDx3Records Ipd[] @relation("Diagnosis3")
+
+  @@map("TBL_DIAGNOSIS")
+}
+
+model Disease {
+  id             Int     @id @default(autoincrement()) @map("ID")
+  disCode        String? @map("DIS_CODE") @db.VarChar(20)
+  disCodeLbl     String? @map("DIS_CODELBL") @db.VarChar(30)
+  disName        String? @map("DIS_NAME") @db.VarChar(255)
+  disDescription String? @map("DIS_DESCRIPTION") @db.VarChar(255)
+
+  @@map("TBL_DISEASE")
+}
+
+model Gm {
+  id                 Int       @id @default(autoincrement())
+  gmRegId            String    @map("GMREGID") @db.VarChar(20)
+  gmAge              Int?      @map("GMAGE")
+  gmProvidedDate     DateTime? @map("GMPROVIDEDDATE")
+  gmType             Int?      @map("GMTYPE")
+  gmDonor            String?   @map("GMDONOR") @db.VarChar(10)
+  gmOrg              String?   @map("GMORG") @db.VarChar(10)
+  gmProject          String?   @map("GMPROJECT") @db.VarChar(10)
+  gmTsp              String?   @map("GMTSP") @db.VarChar(20)
+  gmPlace            Int?      @map("GMPLACE")
+  gmVillage          String?   @map("GMVILLAGE") @db.VarChar(20)
+  gmOtherVillage     String?   @map("GMOTHERVILLAGE") @db.VarChar(100)
+  gmLate             Int?      @default(0) @map("GMLATE")
+  gmProviderName     String?   @map("GMPROVIDERNAME") @db.VarChar(30)
+  gmProviderPosition Int?      @map("GMPROVIDERPOSITION")
+  gmUsrLogin         String?   @map("GMUSRLOGIN") @db.VarChar(30)
+  gmWt               Float?    @map("GMWT")
+  gmHt               Float?    @map("GMHT")
+  gmBp               String?   @default("000/000") @map("GMBP") @db.VarChar(15)
+  gmPr               Int?      @map("GMPR")
+  gmRr               Int?      @map("GMRR")
+  gmTemp             Float?    @map("GMTEMP")
+  gmP                Int?      @map("GMP")
+  gmA                Int?      @map("GMA")
+  gmHe               Int?      @map("GMHE")
+  gmGmType           Int?      @map("GMGMTYPE")
+  gmPreg             Int?      @map("GMPREG")
+  gmLab              Int       @default(0) @map("GMLAB")
+  gmOtherDx          String?   @map("GMOTHERDX") @db.VarChar(1000)
+  gmDx1              Int?      @map("GMDX1")
+  gmDx2              Int?      @map("GMDX2")
+  gmDx3              Int?      @map("GMDX3")
+  gmComplaint        String?   @map("GMCOMPLAINT") @db.VarChar(1000)
+  gmProcedure        String?   @map("GMPROCEDURE") @db.VarChar(1000)
+  gmTx               String?   @map("GMTX") @db.VarChar(1000)
+  gmOutcome          Int?      @map("GMOUTCOME")
+  gmRefTo            Int?      @map("GMREFTO")
+  gmRefToOther       String?   @map("GMREFTOOTHER") @db.VarChar(255)
+  gmRefReason        String?   @map("GMREFREASON") @db.VarChar(255)
+  gmDeathReason      String?   @map("GMDEATHREASON") @db.VarChar(255)
+  gmAgeUnit          Int?      @map("GMAGEUNIT")
+  gmSs               String?   @map("GMSS") @db.VarChar(1000)
+  gmPe               String?   @map("GMPE") @db.VarChar(1000)
+  gmTempUnit         Int?      @map("GMTEMPUNIT")
+  gmHepb             Int?      @map("GMHEPB")
+  gmClnId            String?   @map("GMCLNID") @db.VarChar(10)
+  gmInsert           DateTime? @map("GMINSERT")
+  gmUpdate           DateTime? @map("GMUPDATE")
+  gmStatus           Int?      @default(0) @map("GMSTATUS")
+  gmSync             Int?      @default(0) @map("GMSYNC")
+  gmRemark           String?   @map("GMREMARK") @db.VarChar(255)
+  gmMuac             Float?    @map("GMMUAC")
+  gmZScore           Float?    @map("GMZSCORE")
+  gmDxStatus         Int       @default(0) @map("GMDXSTATUS")
+  gmMigrant          Int?      @map("GMMIGRANT")
+  gmIdp              Int?      @map("GMIDP")
+  gmDSee             Int?      @map("GMDSEE")
+  gmDHear            Int?      @map("GMDHEAR")
+  gmDWalk            Int?      @map("GMDWALK")
+  gmDRembr           Int?      @map("GMDREMBR")
+  gmDWash            Int?      @map("GMDWASH")
+  gmDCommu           Int?      @map("GMDCOMMU")
+  gmLacMother        Int?      @map("GMLACMOTHER")
+  gmDisability       Int?      @map("GMDISABILITY")
+  gmDiarrhoea        Int?      @map("GMDIARRHOEA")
+  gmPneumonia        Int?      @map("GMPNEUMONIA")
+
+  patient      Patient?  @relation(fields: [gmRegId], references: [regId])
+  clinic       Clinic?   @relation(fields: [gmClnId], references: [clnId])
+  organization Org?      @relation(fields: [gmOrg], references: [orgId])
+  village      Village?  @relation(fields: [gmVillage], references: [villageCode])
+  township     Township? @relation(fields: [gmTsp], references: [tspId])
+
+  project Project? @relation(fields: [gmProject], references: [projectId])
+  donor   Donor?   @relation(fields: [gmDonor], references: [donorId])
+
+  diagnosis1 Diagnosis? @relation("Diagnosis1", fields: [gmDx1], references: [dxCode])
+  diagnosis2 Diagnosis? @relation("Diagnosis2", fields: [gmDx2], references: [dxCode])
+  diagnosis3 Diagnosis? @relation("Diagnosis3", fields: [gmDx3], references: [dxCode])
+
+  @@map("TBL_GM")
+}
+
+model Cfrm {
+  id                      Int       @id @default(autoincrement()) @map("ID")
+  cfrmRegCode             String?   @map("CFRMREGCODE") @db.VarChar(6)
+  cfrmFbPerson            Int?      @map("CFRMFBPERSON")
+  cfrmFbPersonOther       String?   @map("CFRMFBPERSONOTHER") @db.VarChar(500)
+  cfrmFbDate              DateTime? @map("CFRMFBDATE")
+  cfrmFbSex               Int?      @map("CFRMFBSEX")
+  cfrmFbAge               Int?      @map("CFRMFBAGE")
+  cfrmFbAgeUnit           Int?      @map("CFRMFBAGEUNIT")
+  cfrmFbVillage           String?   @map("CFRMFBVILLAGE") @db.VarChar(20)
+  cfrmFbTsp               String?   @map("CFRMFBTSP") @db.VarChar(20)
+  cfrmFbDiv               String?   @map("CFRMFBDIV") @db.VarChar(20)
+  cfrmFbSatify1           Int?      @map("CFRMFBSATIFY1")
+  cfrmFbSatify2           Int?      @map("CFRMFBSATIFY2")
+  cfrmFbSatify3           Int?      @map("CFRMFBSATIFY3")
+  cfrmFbSatifyDetail      String?   @map("CFRMFBSATIFYDETAIL") @db.VarChar(1000)
+  cfrmFbDsee              Int?      @map("CFRMFBDSEE")
+  cfrmFbDhear             Int?      @map("CFRMFBDHEAR")
+  cfrmFbDwalk             Int?      @map("CFRMFBDWALK")
+  cfrmFbDcommu            Int?      @map("CFRMFBDCOMMU")
+  cfrmFbDrembr            Int?      @map("CFRMFBDREMBR")
+  cfrmFbDwash             Int?      @map("CFRMFBDWASH")
+  cfrmFbPersonCat1        Int?      @map("CFRMFBPERSONCAT1")
+  cfrmFbPersonCat2        Int?      @map("CFRMFBPERSONCAT2")
+  cfrmFbPersonCat2Other   String?   @map("CFRMFBPERSONCAT2OTHER") @db.VarChar(500)
+  cfrmFbPersonCat2Name    String?   @map("CFRMFBPERSONCAT2NAME") @db.VarChar(100)
+  cfrmFbPersonCat2Contact String?   @map("CFRMFBPERSONCAT2CONTACT")
+  cfrmFbOpenerName        String?   @map("CFRMFBOPENERNAME") @db.VarChar(100)
+  cfrmFbOpenerPosition    String?   @map("CFRMFBOPENERPOSITION") @db.VarChar(100)
+  cfrmFbOpenerTsp         String?   @map("CFRMFBOPENERTSP") @db.VarChar(100)
+  cfrmFbOpenerDiv         String?   @map("CFRMFBOPENERDIV") @db.VarChar(100)
+  cfrmFbProject           String?   @map("CFRMFBPROJECT") @db.VarChar(20)
+  cfrmFbOpenerDate        DateTime? @map("CFRMFBOPENERDATE")
+  cfrmFbReslAct           String?   @map("CFRMFBRESLACT") @db.VarChar(500)
+  cfrmFbReslPerson        Int?      @map("CFRMFBRESLPERSON")
+  cfrmFbRespMeth          Int?      @map("CFRMFBRESPMETH")
+  cfrmFbRespMethO         String?   @map("CFRMFBRESPMETHO") @db.VarChar(1000)
+  cfrmFbComplaint         Int?      @map("CFRMFBCOMPLAINT")
+  cfrmFbComplainOther     String?   @map("CFRMFBCOMPLAINOTHER") @db.VarChar(1000)
+  cfrmFbRecPerson         String?   @map("CFRMFBRECPERSON") @db.VarChar(100)
+  cfrmFbUsrLogin          String?   @map("CFRMFBUSRLOGIN") @db.VarChar(20)
+  cfrmFbInsert            DateTime? @map("CFRMFBINSERT")
+  cfrmFbUpdate            DateTime? @map("CFRMFBUPDATE")
+  cfrmFbStatus            Int?      @map("CFRMFBSTATUS")
+  cfrmFbSysnc             Int?      @map("CFRMFBSYSNC")
+  cfrmFbType1             Int?      @map("CFRMFBTYPE1")
+  cfrmFbType2             Int?      @map("CFRMFBTYPE2")
+  cfrmFbType3             Int?      @map("CFRMFBTYPE3")
+  cfrmFbType3Other        String?   @map("CFRMFBTYPE3OTHER") @db.VarChar(500)
+  cfrmFbActDate           DateTime? @map("CFRMFBACTDATE")
+  cfrmFbReslDate          DateTime? @map("CFRMFBRESLDATE")
+  cfrmFbOrg               String?   @map("CFRMFBORG") @db.VarChar(20)
+  cfrmFbComplaintPending  String?   @map("CFRMFBCOMPLAINTPENDING") @db.VarChar(1000)
+  cfrmFbPorg              String?   @map("CFRMFBPORG") @db.VarChar(20)
+
+  village      Village? @relation(fields: [cfrmFbVillage], references: [villageCode])
+  organization Org?     @relation(fields: [cfrmFbOrg], references: [orgId])
+  project      Project? @relation(fields: [cfrmFbProject], references: [projectId])
+
+  @@map("TBL_CFRM")
+}
+
+model MedOpd {
+  id                 Int       @id @default(autoincrement()) @map("ID")
+  gmRegId            String    @map("GMREGID") @db.VarChar(20)
+  gmAge              Int?      @map("GMAGE")
+  gmProvidedDate     DateTime? @map("GMPROVIDEDDATE")
+  gmType             Int?      @map("GMTYPE")
+  gmDonor            String?   @map("GMDONOR") @db.VarChar(10)
+  gmOrg              String?   @map("GMORG") @db.VarChar(10)
+  gmProject          String?   @map("GMPROJECT") @db.VarChar(10)
+  gmTsp              String?   @map("GMTSP") @db.VarChar(20)
+  gmPlace            Int?      @map("GMPLACE")
+  gmVillage          String?   @map("GMVILLAGE") @db.VarChar(20)
+  gmOtherVillage     String?   @map("GMOTHERVILLAGE") @db.VarChar(100)
+  gmLate             Int?      @default(0) @map("GMLATE")
+  gmProviderName     String?   @map("GMPROVIDERNAME") @db.VarChar(30)
+  gmProviderPosition Int?      @map("GMPROVIDERPOSITION")
+  gmUsrLogin         String?   @map("GMUSRLOGIN") @db.VarChar(30)
+  gmWt               Float?    @default(0.0) @map("GMWT")
+  gmHt               Float?    @default(0.0) @map("GMHT")
+  gmBp               String?   @default("000/00") @map("GMBP") @db.VarChar(10)
+  gmPr               Int?      @map("GMPR")
+  gmRr               Int?      @map("GMRR")
+  gmTemp             Float?    @default(0.0) @map("GMTEMP")
+  gmP                Int?      @map("GMP")
+  gmA                Int?      @map("GMA")
+  gmHe               Int?      @map("GMHE")
+  gmGmType           Int?      @map("GMGMTYPE")
+  gmPreg             Int?      @map("GMPREG")
+  gmLab              Int?      @default(0) @map("GMLAB")
+  gmOtherDx          String?   @map("GMOTHERDX") @db.VarChar(1000)
+  gmDx1              Int?      @map("GMDX1")
+  gmDx2              Int?      @map("GMDX2")
+  gmDx3              Int?      @map("GMDX3")
+  gmComplaint        String?   @map("GMCOMPLAINT") @db.VarChar(1000)
+  gmProcedure        String?   @map("GMPROCEDURE") @db.VarChar(1000)
+  gmTx               String?   @map("GMTX") @db.VarChar(1000)
+  gmOutcome          Int?      @map("GMOUTCOME")
+  gmRefTo            Int?      @map("GMREFTO")
+  gmRefToOther       String?   @map("GMREFTOOTHER") @db.VarChar(255)
+  gmRefReason        String?   @map("GMREFREASON") @db.VarChar(255)
+  gmDeathReason      String?   @map("GMDEATHREASON") @db.VarChar(255)
+  gmAgeUnit          Int?      @map("GMAGEUNIT")
+  gmSs               String?   @map("GMSS") @db.VarChar(1000)
+  gmPe               String?   @map("GMPE") @db.VarChar(1000)
+  gmTempUnit         Int?      @map("GMTEMPUNIT")
+  gmHepB             Int?      @map("GMHEPB")
+  gmClnId            String?   @map("GMCLNID") @db.VarChar(10)
+  gmInsert           DateTime? @map("GMINSERT")
+  gmUpdate           DateTime? @map("GMUPDATE")
+  gmStatus           Int?      @default(0) @map("GMSTATUS")
+  gmSync             Int?      @default(0) @map("GMSYNC")
+  gmRemark           String?   @map("GMREMARK") @db.VarChar(255)
+  gmMuac             Float?    @map("GMMUAC")
+  gmDxStatus         Int?      @map("GMDXSTATUS")
+  gmMigrant          Int?      @map("GMMIGRANT")
+  gmIdp              Int?      @map("GMIDP")
+  gmDSee             Int?      @map("GMDSEE")
+  gmDHear            Int?      @map("GMDHEAR")
+  gmDWalk            Int?      @map("GMDWALK")
+  gmDRembr           Int?      @map("GMDREMBR")
+  gmDWash            Int?      @map("GMDWASH")
+  gmDCommu           Int?      @map("GMDCOMMU")
+  gmLacMother        Int?      @map("GMLACMOTHER")
+  gmDisability       Int?      @map("GMDISABILITY")
+  gmDiarrhoea        Int?      @map("GMDIARRHOEA")
+  gmPneumonia        Int?      @map("GMPNEUMONIA")
+
+  patient      Patient?   @relation(fields: [gmRegId], references: [regId])
+  clinic       Clinic?    @relation(fields: [gmClnId], references: [clnId])
+  organization Org?       @relation(fields: [gmOrg], references: [orgId])
+  village      Village?   @relation(fields: [gmVillage], references: [villageCode])
+  township     Township?  @relation(fields: [gmTsp], references: [tspId])
+  project      Project?   @relation(fields: [gmProject], references: [projectId])
+  donor        Donor?     @relation(fields: [gmDonor], references: [donorId])
+  diagnosis1   Diagnosis? @relation("Diagnosis1", fields: [gmDx1], references: [dxCode])
+  diagnosis2   Diagnosis? @relation("Diagnosis2", fields: [gmDx2], references: [dxCode])
+  diagnosis3   Diagnosis? @relation("Diagnosis3", fields: [gmDx3], references: [dxCode])
+
+  @@map("TBL_MEDOPD")
+}
+
+model SurgOpd {
+  id                 Int       @id @default(autoincrement()) @map("ID")
+  gmRegId            String    @map("GMREGID") @db.VarChar(20)
+  gmAge              Int?      @map("GMAGE")
+  gmProvidedDate     DateTime? @map("GMPROVIDEDDATE")
+  gmType             Int?      @map("GMTYPE")
+  gmDonor            String?   @map("GMDONOR") @db.VarChar(10)
+  gmOrg              String?   @map("GMORG") @db.VarChar(10)
+  gmProject          String?   @map("GMPROJECT") @db.VarChar(10)
+  gmTsp              String?   @map("GMTSP") @db.VarChar(20)
+  gmPlace            Int?      @map("GMPLACE")
+  gmVillage          String?   @map("GMVILLAGE") @db.VarChar(20)
+  gmOtherVillage     String?   @map("GMOTHERVILLAGE") @db.VarChar(100)
+  gmLate             Int?      @default(0) @map("GMLATE")
+  gmProviderName     String?   @map("GMPROVIDERNAME") @db.VarChar(30)
+  gmProviderPosition Int?      @map("GMPROVIDERPOSITION")
+  gmUsrLogin         String?   @map("GMUSRLOGIN") @db.VarChar(30)
+  gmWt               Float?    @default(0.0) @map("GMWT")
+  gmHt               Float?    @default(0.0) @map("GMHT")
+  gmBp               String?   @default("000/00") @map("GMBP") @db.VarChar(10)
+  gmPr               Int?      @map("GMPR")
+  gmRr               Int?      @map("GMRR")
+  gmTemp             Float?    @default(0.0) @map("GMTEMP")
+  gmP                Int?      @map("GMP")
+  gmA                Int?      @map("GMA")
+  gmHe               Int?      @map("GMHE")
+  gmGmType           Int?      @map("GMGMTYPE")
+  gmPreg             Int?      @map("GMPREG")
+  gmLab              Int?      @default(0) @map("GMLAB")
+  gmOtherDx          String?   @map("GMOTHERDX") @db.VarChar(1000)
+  gmDx1              Int?      @map("GMDX1")
+  gmDx2              Int?      @map("GMDX2")
+  gmDx3              Int?      @map("GMDX3")
+  gmComplaint        String?   @map("GMCOMPLAINT") @db.VarChar(1000)
+  gmProcedure        String?   @map("GMPROCEDURE") @db.VarChar(1000)
+  gmTx               String?   @map("GMTX") @db.VarChar(1000)
+  gmOutcome          Int?      @map("GMOUTCOME")
+  gmRefTo            Int?      @map("GMREFTO")
+  gmRefToOther       String?   @map("GMREFTOOTHER") @db.VarChar(255)
+  gmRefReason        String?   @map("GMREFREASON") @db.VarChar(255)
+  gmDeathReason      String?   @map("GMDEATHREASON") @db.VarChar(255)
+  gmAgeUnit          Int?      @map("GMAGEUNIT")
+  gmSs               String?   @map("GMSS") @db.VarChar(1000)
+  gmPe               String?   @map("GMPE") @db.VarChar(1000)
+  gmTempUnit         Int?      @map("GMTEMPUNIT")
+  gmHepB             Int?      @map("GMHEPB")
+  gmClnId            String?   @map("GMCLNID") @db.VarChar(10)
+  gmInsert           DateTime? @map("GMINSERT")
+  gmUpdate           DateTime? @map("GMUPDATE")
+  gmStatus           Int?      @default(0) @map("GMSTATUS")
+  gmSync             Int?      @default(0) @map("GMSYNC")
+  gmRemark           String?   @map("GMREMARK") @db.VarChar(255)
+  gmMuac             Float?    @map("GMMUAC")
+  gmDxStatus         Int?      @map("GMDXSTATUS")
+  gmMigrant          Int?      @map("GMMIGRANT")
+  gmIdp              Int?      @map("GMIDP")
+  gmDSee             Int?      @map("GMDSEE")
+  gmDHear            Int?      @map("GMDHEAR")
+  gmDWalk            Int?      @map("GMDWALK")
+  gmDRembr           Int?      @map("GMDREMBR")
+  gmDWash            Int?      @map("GMDWASH")
+  gmDCommu           Int?      @map("GMDCOMMU")
+  gmLacMother        Int?      @map("GMLACMOTHER")
+  gmDisability       Int?      @map("GMDISABILITY")
+  gmDiarrhoea        Int?      @map("GMDIARRHOEA")
+  gmPneumonia        Int?      @map("GMPNEUMONIA")
+
+  patient      Patient?   @relation(fields: [gmRegId], references: [regId])
+  clinic       Clinic?    @relation(fields: [gmClnId], references: [clnId])
+  organization Org?       @relation(fields: [gmOrg], references: [orgId])
+  village      Village?   @relation(fields: [gmVillage], references: [villageCode])
+  project      Project?   @relation(fields: [gmProject], references: [projectId])
+  donor        Donor?     @relation(fields: [gmDonor], references: [donorId])
+  diagnosis1   Diagnosis? @relation("Diagnosis1", fields: [gmDx1], references: [dxCode])
+  diagnosis2   Diagnosis? @relation("Diagnosis2", fields: [gmDx2], references: [dxCode])
+  diagnosis3   Diagnosis? @relation("Diagnosis3", fields: [gmDx3], references: [dxCode])
+
+  @@map("TBL_SURGOPD")
+}
+
+model Ipd {
+  id                  Int       @id @default(autoincrement()) @map("ID")
+  ipdRegId            String    @map("IPDREGID") @db.VarChar(20)
+  ipdProvidedDate     DateTime? @map("IPDPROVIDEDDATE")
+  ipdAge              Int?      @map("IPDAGE")
+  ipdBedNo            Int?      @map("IPDBEDNO")
+  ipdDonor            String?   @map("IPDDONOR") @db.VarChar(10)
+  ipdOrg              String?   @map("IPDORG") @db.VarChar(10)
+  ipdProject          String?   @map("IPDPROJECT") @db.VarChar(10)
+  ipdTsp              String?   @map("IPDTSP") @db.VarChar(100)
+  ipdVillage          String?   @map("IPDVILLAGE") @db.VarChar(20)
+  ipdOtherVillage     String?   @map("IPDOTHERVILLAGE") @db.VarChar(100)
+  ipdLate             Int?      @default(0) @map("IPDLATE")
+  ipdPlace            Int?      @map("IPDPLACE")
+  ipdProviderPosition Int?      @map("IPDPROVIDERPOSITION")
+  ipdType             Int?      @map("IPDTYPE")
+  ipdProviderName     String?   @map("IPDPROVIDERNAME") @db.VarChar(30)
+  ipdAddress          String?   @map("IPDADDRESS") @db.VarChar(100)
+  ipdUsrLogin         String?   @map("IPDUSRLOGIN") @db.VarChar(100)
+  ipdComplaint        String?   @map("IPDCOMPLAINT") @db.VarChar(1000)
+  ipdLab              Int?      @default(0) @map("IPDLAB")
+  ipdDx               String?   @map("IPDDX") @db.VarChar(1000)
+  ipdDx1              Int?      @map("IPDDX1")
+  ipdDx2              Int?      @map("IPDDX2")
+  ipdDx3              Int?      @map("IPDDX3")
+  ipdOtherDx          String?   @map("IPDOTHERDX") @db.VarChar(1000)
+  ipdOutcomeDate      DateTime? @map("IPDOUTCOMEDATE")
+  ipdOutcome          Int?      @map("IPDOUTCOME")
+  ipdRefTo            Int?      @map("IPDREFTO")
+  ipdRefToOther       String?   @map("IPDREFTOOTHER") @db.VarChar(1000)
+  ipdDeathReason      String?   @map("IPDDEATHREASON") @db.VarChar(1000)
+  ipdRefReason        String?   @map("IPDREFREASON") @db.VarChar(1000)
+  ipdAgeUnit          Int?      @map("IPDAGEUNIT")
+  ipdClnId            String?   @map("IPDCLNID") @db.VarChar(10)
+  ipdInsert           DateTime? @map("IPDINSERT")
+  ipdUpdate           DateTime? @map("IPDUPDATE")
+  ipdStatus           Int?      @default(0) @map("IPDSTATUS")
+  ipdSync             Int?      @default(0) @map("IPDSYNC")
+
+  patient      Patient?   @relation(fields: [ipdRegId], references: [regId])
+  clinic       Clinic?    @relation(fields: [ipdClnId], references: [clnId])
+  organization Org?       @relation(fields: [ipdOrg], references: [orgId])
+  village      Village?   @relation(fields: [ipdVillage], references: [villageCode])
+  project      Project?   @relation(fields: [ipdProject], references: [projectId])
+  donor        Donor?     @relation(fields: [ipdDonor], references: [donorId])
+  diagnosis1   Diagnosis? @relation("Diagnosis1", fields: [ipdDx1], references: [dxCode])
+  diagnosis2   Diagnosis? @relation("Diagnosis2", fields: [ipdDx2], references: [dxCode])
+  diagnosis3   Diagnosis? @relation("Diagnosis3", fields: [ipdDx3], references: [dxCode])
+
+  @@map("TBL_IPD")
+}
+
+model Imci1 {
+  id                 Int       @id @default(autoincrement()) @map("ID")
+  c1RegId            String?   @map("C1REGID") @db.VarChar(20)
+  c1ProvidedDate     DateTime? @map("C1PROVIDEDDATE")
+  c1Age              Int?      @map("C1AGE")
+  c1AgeUnit          Int?      @map("C1AGEUNIT")
+  c1Type             Int?      @map("C1TYPE")
+  c1Place            Int?      @map("C1PLACE")
+  c1Donor            String?   @map("C1DONOR") @db.VarChar(10)
+  c1Org              String?   @map("C1ORG") @db.VarChar(10)
+  c1Project          String?   @map("C1PROJECT") @db.VarChar(10)
+  c1Tsp              String?   @map("C1TSP") @db.VarChar(100)
+  c1Village          String?   @map("C1VILLAGE") @db.VarChar(20)
+  c1ProviderPosition Int?      @map("C1PROVIDERPOSITION")
+  c1UsrLogin         String?   @map("C1USRLOGIN") @db.VarChar(100)
+  c1ProviderName     String?   @map("C1PROVIDERNAME") @db.VarChar(30)
+  c1Complaint        String?   @map("C1COMPLAINT") @db.VarChar(1000)
+  c1Finding          String?   @map("C1FINDING") @db.VarChar(1000)
+  c1DxOther          String?   @map("C1DXOTHER") @db.VarChar(1000)
+  c1Wt               Float?    @default(999.90) @map("C1WT")
+  c1Ht               Float?    @default(999.90) @map("C1HT")
+  c1Bp               String    @default("000/00") @map("C1BP") @db.VarChar(10)
+  c1Pr               Int?      @map("C1PR")
+  c1Rr               Int?      @map("C1RR")
+  c1Temp             Float?    @default(999.90) @map("C1TEMP")
+  c1Lab              Int?      @default(0) @map("C1LAB")
+  c1BCertificate     Int?      @map("C1BCERTIFICATE")
+  c1Tx               String?   @map("C1TX") @db.VarChar(1000)
+  c1Outcome          Int?      @map("C1OUTCOME")
+  c1RefTo            Int?      @map("C1REFTO")
+  c1RefToOther       String?   @map("C1REFTOOTHER") @db.VarChar(1000)
+  c1RefReason        String?   @map("C1REFREASON") @db.VarChar(1000)
+  c1DeathReason      String?   @map("C1DEATHREASON") @db.VarChar(1000)
+  c1TempUnit         Int?      @map("C1TEMPUNIT")
+  c1ClnId            String?   @map("C1CLNID") @db.VarChar(10)
+  c1Insert           DateTime? @map("C1INSERT")
+  c1Update           DateTime? @map("C1UPDATE")
+  c1Status           Int?      @default(0) @map("C1STATUS")
+  c1Sync             Int?      @default(0) @map("C1SYNC")
+  c1Remark           String?   @map("C1REMARK") @db.VarChar(1000)
+
+  @@map("TBL_IMCI1")
+}
+
+model Imci2 {
+  id                 Int       @id @default(autoincrement()) @map("ID")
+  c2RegId            String?   @map("C2REGID") @db.VarChar(20)
+  c2ProvidedDate     DateTime? @map("C2PROVIDEDDATE")
+  c2Age              Int?      @map("C2AGE")
+  c2AgeUnit          Int?      @map("C2AGEUNIT")
+  c2Type             Int?      @map("C2TYPE")
+  c2Place            Int?      @map("C2PLACE")
+  c2Donor            String?   @map("C2DONOR") @db.VarChar(10)
+  c2Org              String?   @map("C2ORG") @db.VarChar(10)
+  c2Project          String?   @map("C2PROJECT") @db.VarChar(10)
+  c2Tsp              String?   @map("C2TSP") @db.VarChar(100)
+  c2Village          String?   @map("C2VILLAGE") @db.VarChar(20)
+  c2ProviderPosition Int?      @map("C2PROVIDERPOSITION")
+  c2UsrLogin         String?   @map("C2USRLOGIN") @db.VarChar(100)
+  c2ProviderName     String?   @map("C2PROVIDERNAME") @db.VarChar(30)
+  c2Complaint        String?   @map("C2COMPLAINT") @db.VarChar(1000)
+  c2Finding          String?   @map("C2FINDING") @db.VarChar(1000)
+  c2DxOther          String?   @map("C2DXOTHER") @db.VarChar(1000)
+  c2Wt               Float?    @default(999.9) @map("C2WT")
+  c2Ht               Float?    @default(999.9) @map("C2HT")
+  c2Bp               String?   @default("000/00") @map("C2BP") @db.VarChar(10)
+  c2Pr               Int?      @map("C2PR")
+  c2Rr               Int?      @map("C2RR")
+  c2Temp             Float?    @default(999.9) @map("C2TEMP")
+  c2Lab              Int?      @default(0) @map("C2LAB")
+  c2BCertificate     Int?      @map("C2BCERTIFICATE")
+  c2Tx               String?   @map("C2TX") @db.VarChar(1000)
+  c2Outcome          Int?      @map("C2OUTCOME")
+  c2RefTo            Int?      @map("C2REFTO")
+  c2RefToOther       String?   @map("C2REFTOOTHER") @db.VarChar(1000)
+  c2RefReason        String?   @map("C2REFREASON") @db.VarChar(1000)
+  c2DeathReason      String?   @map("C2DEATHREASON") @db.VarChar(1000)
+  c2TempUnit         Int?      @map("C2TEMPUNIT")
+  c2ClnId            String?   @map("C2CLNID") @db.VarChar(10)
+  c2Insert           DateTime? @map("C2INSERT")
+  c2Update           DateTime? @map("C2UPDATE")
+  c2Status           Int?      @default(0) @map("C2STATUS")
+  c2Sync             Int?      @default(0) @map("C2SYNC")
+  c2Remark           String?   @map("C2REMARK") @db.VarChar(1000)
+
+  @@map("TBL_IMCI2")
+}
+
+model UserActionRecord {
+  id         Int    @id @default(autoincrement()) @map("ID")
+  userId     Int // Reference to the User
+  userName   String // Name of the user who performed the action
+  user       User?  @relation(fields: [userId], references: [userId])
+  action     String // Action performed by the user
+  actionType String // Type of action (e.g., "create", "update", "delete")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserSession {
+  id           String    @id @default(cuid())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  userName     String?   @db.VarChar(100)
+  sessionId    String    @unique @db.VarChar(64)
+  ipAddress    String?   @db.VarChar(64)
+  userAgent    String?   @db.VarChar(512)
+  browser      String?   @db.VarChar(80)
+  os           String?   @db.VarChar(80)
+  device       String?   @db.VarChar(80)
+  country      String?   @db.VarChar(80)
+  region       String?   @db.VarChar(80)
+  city         String?   @db.VarChar(80)
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokeReason String?   @db.VarChar(80)
+
+  @@index([userId])
+  @@index([revokedAt])
+  @@map("user_sessions")
+}
+
+model SecurityAuditLog {
+  id        String   @id @default(cuid())
+  userId    Int?
+  userName  String?  @db.VarChar(100)
+  event     String   @db.VarChar(40)
+  ipAddress String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(512)
+  browser   String?  @db.VarChar(80)
+  os        String?  @db.VarChar(80)
+  device    String?  @db.VarChar(80)
+  country   String?  @db.VarChar(80)
+  region    String?  @db.VarChar(80)
+  city      String?  @db.VarChar(80)
+  sessionId String?  @db.VarChar(64)
+  detail    String?  @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([event])
+  @@index([createdAt])
+  @@map("security_audit_logs")
+}
+
+model MDSRReport {
+  id        String  @id @default(cuid())
+  // Report Information
+  year      Int
+  quarter   Int
+  month     Int
+  projectId String?
+  orgId     String?
+
+  // Deceased Location Information
+  state              String
+  township           String
+  townshipOther      String?
+  village            String
+  villageOther       String?
+  nearestClinic      String
+  nearestClinicOther String?
+  distanceMiles      Float
+  distanceHours      Int
+  distanceMinutes    Int
+  transportMethod    String
+  transportOther     String?
+
+  // Deceased Information
+  deceasedName String
+  ethnicity    String
+  age          Int
+  ageUnit      String @default("365")
+
+  // Death Information
+  deathPeriod       String // 1=before birth, 2=during birth, 3=after birth
+  weeksBeforeBirth  Int?
+  monthsBeforeBirth String?
+  hoursAfterBirth   Int?
+  daysAfterBirth    String?
+
+  // Pregnancy Information
+  gravida       Int
+  para          Int
+  abortion      Int
+  ancVisitTotal Int
+  ancVisitCount String
+
+  // ANC Visit Details (JSON for flexibility)
+  ancVisit1Provider   String?
+  ancVisit1Place      String?
+  ancVisit1PlaceOther String?
+  ancVisit2Provider   String?
+  ancVisit2Place      String?
+  ancVisit2PlaceOther String?
+  ancVisit3Provider   String?
+  ancVisit3Place      String?
+  ancVisit3PlaceOther String?
+  ancVisit4Provider   String?
+  ancVisit4Place      String?
+  ancVisit4PlaceOther String?
+  ancVisit5Provider   String?
+  ancVisit5Place      String?
+  ancVisit5PlaceOther String?
+
+  // Risk Symptoms (stored as JSON array)
+  riskSymptoms          Json?
+  riskSymptomOther      String?
+  // Delivery Information
+  deliveryProvider      Json?
+  deliveryPlace         Json?
+  deliveryProviderOther String?
+  deliveryPlaceOther    String?
+
+  // Postnatal Information
+  postnatalProvider      Json?
+  postnatalPlace         Json?
+  postnatalProviderOther String?
+  postnatalPlaceOther    String?
+
+  // Death Reasons (stored as JSON arrays)
+  directReasons       Json?
+  indirectReasons     Json?
+  directReasonOther   String?
+  indirectReasonOther String?
+
+  // Death Location
+  deathLocation    String // 1=home, 2=road, 3=health facility, 4=referred facility
+  deathTime        String
+  deathDate        DateTime
+  deathSummary     String?
+  facilityName     String?
+  facilityTownship String?
+
+  facilityType  String? // 1=public, 2=private
+  admissionTime String?
+  admissionDate DateTime?
+
+  // Delays
+  delay1        Boolean @default(false)
+  delay1Reason1 String?
+  delay1Reason2 String?
+  delay1Reason3 String?
+  delay2        Boolean @default(false)
+  delay2Reason1 String?
+  delay2Reason2 String?
+  delay2Reason3 String?
+  delay3        Boolean @default(false)
+  delay3Reason1 String?
+  delay3Reason2 String?
+  delay3Reason3 String?
+
+  // Lessons and Solutions
+  lessonsLearned String?
+  solutions      String?
+
+  // Reporter Information
+  investigationDate DateTime
+  reportDate        DateTime
+  reporterName      String
+  reporterPosition  String
+  reporterOrg       String
+  reporterState     String
+  reporterTownship  String
+  reporterVillage   String
+  reporterClinic    String
+  remark            String?
+
+  // System Fields
+  status     String   @default("1")
+  syncStatus String   @default("0")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // === Relations ===
+  // state        Division?    @relation(fields: [state], references: [stateId])
+  // tsp          Township? @relation("DeceasedTownship", fields: [township], references: [tspId])
+  // vlg          Village?  @relation("DeceasedVillage", fields: [village], references: [villageCode])
+  // organization Org?      @relation(fields: [orgId], references: [orgId])
+  // pj           Project?  @relation(fields: [projectId], references: [projectId])
+
+  // facilityTsp Township? @relation("FacilityTownship", fields: [facilityTownship], references: [tspId])
+
+  // reporterTsp Township? @relation("ReporterTownship", fields: [reporterTownship], references: [tspId])
+  // reporterVlg Village?  @relation("ReporterVillage", fields: [reporterVillage], references: [villageCode])
+
+  @@index([year, month])
+  @@index([orgId])
+  @@index([township])
+  @@index([facilityTownship])
+  @@index([reporterTownship])
+  @@index([village])
+}
+
+model HealthEduSession {
+  id                Int      @id @default(autoincrement())
+  clinicName        String
+  sessionDate       DateTime
+  orgName           String?
+  recordNo          String?
+  dateStr           String?
+  township          String?
+  customVillageName String?
+  sessionTopic      String   @db.Text // JSON array of selected topics
+  topicOther        String?
+  // Attendance summary
+  maleUnder15       Int      @default(0) @map("maleUnder18")
+  femaleUnder15     Int      @default(0) @map("femaleUnder18")
+  maleOver15        Int      @default(0) @map("maleOver18")
+  femaleOver15      Int      @default(0) @map("femaleOver18")
+  totalMale         Int      @default(0)
+  totalFemale       Int      @default(0)
+  grandTotal        Int      @default(0)
+  // Attendees (JSON array)
+  attendees         String   @db.LongText // JSON array of attendee rows
+  notes             String?  @db.Text
+  reporterName      String?
+  // System
+  projectId         String?
+  orgId             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([sessionDate])
+  @@index([projectId])
+}
+
+model VhcRegister {
+  id           Int      @id @default(autoincrement())
+  clinicName   String
+  registerDate DateTime
+  village      String?
+  place        String?
+  // Member counts (auto-calculated)
+  maleCount    Int      @default(0)
+  femaleCount  Int      @default(0)
+  totalCount   Int      @default(0)
+  // Members (JSON array)
+  members      String   @db.LongText // JSON array of member rows
+  // System
+  projectId    String?
+  orgId        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([registerDate])
+  @@index([projectId])
+}
+
+model VcmMinutes {
+  id                 Int      @id @default(autoincrement())
+  village            String?
+  clinicName         String
+  township           String?
+  meetingDate        DateTime
+  orgName            String?
+  place              String?
+  // Attendance counts (auto-calculated)
+  maleCount          Int      @default(0)
+  femaleCount        Int      @default(0)
+  totalCount         Int      @default(0)
+  // Attendees (JSON array)
+  attendees          String   @db.LongText
+  // Meeting content
+  discussion         String?  @db.Text
+  decision           String?  @db.Text
+  futureWork         String?  @db.Text
+  publicConsultation String?  @db.Text
+  // System
+  projectId          String?
+  orgId              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([meetingDate])
+  @@index([projectId])
+}

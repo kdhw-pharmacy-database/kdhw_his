@@ -1,0 +1,1 @@
+INSERT INTO "TBL_REG" ("id", "regId", "regName") VALUES (1, 'REG001', 'Test User');INSERT INTO "TBL_ANC" ("id", "anRegId", "anDate") VALUES (1, 'REG001', '2024-01-01');INSERT INTO "TBL_PNC" ("id", "pnRegId", "pnDate") VALUES (1, 'REG001', '2024-01-02');

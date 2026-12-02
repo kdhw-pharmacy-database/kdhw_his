@@ -1,0 +1,116 @@
+import prisma from '@/prisma/client';
+import { NextRequest, NextResponse } from 'next/server';
+var XLSX = require('xlsx');
+import * as fs from 'fs';
+import { KDHWORGCODE } from '@/lib/constants';
+import { logUserAction } from '@/lib/serverUtils';
+
+XLSX.set_fs(fs);
+
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const from = url.searchParams.get('from');
+  const to = url.searchParams.get('to');
+  const option = url.searchParams.get('option');
+  const projects = url.searchParams.get('projects')
+    ? url.searchParams.get('projects')!.split(',').filter(Boolean)
+    : [];
+  const townships = url.searchParams.get('townships')
+    ? url.searchParams.get('townships')!.split(',').filter(Boolean)
+    : [];
+  const clinics = url.searchParams.get('clinics')
+    ? url.searchParams.get('clinics')!.split(',').filter(Boolean)
+    : [];
+
+  //log action
+  try {
+    await logUserAction(
+      `RH export ${from} to ${to} ${projects}`, // action
+      'export' // actionType
+    );
+  } catch (error) {
+    console.error('Error logging user action:', error);
+  }
+
+  let query = `
+ SELECT
+    OrgName AS ORGNAME,
+    RegId AS REGID,
+    PatientName AS PATIENTNAME,
+    ClinicName AS CLINICNAME,
+    TownshipName AS TOWNSHIPNAME,
+    VillageName AS VILLAGENAME,
+    ProjectName AS PROJECTNAME,
+    Sex AS SEX,
+    Age AS AGE,
+    AgeUnit AS AGEUNIT,
+    DATE_FORMAT(ProvidedDate, '%Y-%m-%d %H:%i') AS PROVIDEDDATE,
+    Late AS LATEREPORT,
+    ProvidedPlace AS PROVIDEDPLACE,
+    ProviderPosition AS PROVIDERPOSITION,
+    Wt AS WT,
+    Ht AS HT,
+    BP AS BP,
+    PR AS PR,
+    RR AS RR,
+    Temp AS TEMP,
+    TempUnit AS TEMPUNIT,
+    Pregnancy AS PREGNANCY,
+    P AS P,
+    A AS A,
+    PAC AS PAC,
+    OtherDiagnosis AS OTHERDIAGNOSIS,
+    \`Procedure\` AS 'PROCEDURE',
+    Treatment AS TREATMENT,
+    Lab AS LAB,
+    Outcome AS OUTCOME,
+    Refto AS REFTO,
+    Refreason AS REFREASON,
+    ReferraltoOther AS REFERRALTOOTHER,
+    Deathreason AS DEATHREASON,
+    ErrorCommentRemark AS ERRORCOMMENTREMARK,
+    InsertDate AS INSERTDATE,
+    ModifyDate AS MODIFYDATE,
+    MigrantWorker AS MIGRANTWORKER,
+    IDP AS IDP,
+    DSee AS DSEE,
+    DHear AS DHEAR,
+    DWalk AS DWALK,
+    DRemember AS DREMEMBER,
+    DWash AS DWASH,
+    DCommunication AS DCOMMUNICATION,
+    Disability AS DISABILITY,
+    Viaresult AS VIARESULT,
+    username AS USERNAME
+FROM VIEW_RH
+    `;
+
+  if (option === 'insertedDate') {
+    query += `WHERE InsertDate BETWEEN STR_TO_DATE(?, '%Y-%m-%d') AND STR_TO_DATE(?, '%Y-%m-%d')
+        AND org = ?`;
+  } else {
+    query += `WHERE ProvidedDate BETWEEN STR_TO_DATE(?, '%Y-%m-%d') AND STR_TO_DATE(?, '%Y-%m-%d')
+        AND org = ?`;
+  }
+  const params: any[] = [from, to, KDHWORGCODE];
+
+  if (projects.length > 0) {
+    query += ` AND ProjID IN (${projects.map(() => '?').join(', ')})`;
+    params.push(...projects);
+  }
+  // Add condition for townships
+  if (townships.length > 0) {
+    query += ` AND tspId IN (${townships.map(() => '?').join(', ')})`;
+    params.push(...townships);
+  }
+
+  // Add condition for clinics
+  if (clinics.length > 0) {
+    query += ` AND clnId IN (${clinics.map(() => '?').join(', ')})`;
+    params.push(...clinics);
+  }
+
+  // Execute query
+  const data = await prisma.$queryRawUnsafe(query, ...params);
+  return NextResponse.json(data);
+}

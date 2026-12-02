@@ -1,0 +1,2 @@
+-- Add nullable Z Score column to TBL_GM
+ALTER TABLE `TBL_GM` ADD COLUMN `GMZSCORE` DOUBLE NULL;

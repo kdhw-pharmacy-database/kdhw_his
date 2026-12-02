@@ -1,0 +1,91 @@
+WITH base AS (
+  SELECT
+    ANREGID,
+    ANPROVIDEDDATE,
+    ANG,
+    ANGP,
+    ANPROVIDERPOSITION,
+    ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) AS ANVISIT,
+    CASE
+      WHEN ANPROVIDERPOSITION IN (1, 2, 6, 7, 12) 
+      THEN ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG, 
+                            CASE WHEN ANPROVIDERPOSITION IN (1, 2, 6, 7, 12) THEN 1 ELSE NULL END 
+                            ORDER BY ANPROVIDEDDATE)
+      ELSE 0
+    END AS ANVISITSKILL,
+    COALESCE(
+            CASE 
+                WHEN ANGP < 1 THEN 0
+                WHEN ANGP < 15 THEN 1
+                WHEN ANGP < 29 THEN 2
+                WHEN ANGP < 35 THEN 3
+                ELSE 4
+            END,
+            MAX(CASE 
+                    WHEN ANGP < 1 THEN 0
+                    WHEN ANGP < 15 THEN 1
+                    WHEN ANGP < 29 THEN 2
+                    WHEN ANGP < 35 THEN 3
+                    ELSE 4
+                END) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE 
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
+            ROW_NUMBER() OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE)
+        ) AS ANVTCOUNT,
+    CASE
+      WHEN ANGP < 1 THEN 0
+      WHEN ANGP < 15 THEN 1
+      WHEN ANGP < 29 THEN 2
+      WHEN ANGP < 35 THEN 3
+      ELSE 4
+    END AS timing_value
+  FROM TBL_ANC
+  WHERE ANREGID = 'A00900367'
+),
+
+timing_sequence_check AS (
+  SELECT
+    *,
+    FIRST_VALUE(timing_value) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) AS first_timing,
+    FIRST_VALUE(CASE WHEN ANPROVIDERPOSITION IN (1, 2, 6, 7, 12) THEN 1 ELSE 0 END) 
+      OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) AS first_skill,
+    LAG(timing_value, 1, -1) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) AS prev_timing,
+    CASE WHEN 
+      LAG(timing_value, 1, -1) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE) NOT IN (-1, timing_value - 1)
+      THEN 1 ELSE 0 
+    END AS is_timing_jump
+  FROM base
+),
+
+jump_detection AS (
+  SELECT
+    *,
+    MAX(is_timing_jump) OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE 
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS has_jump
+  FROM timing_sequence_check
+)
+
+SELECT
+  ANREGID,
+  ANPROVIDEDDATE,
+  ANG,
+  ANGP,
+  ANPROVIDERPOSITION,
+  ANVISIT,
+  ANVISITSKILL,
+  CASE
+    -- WHEN first_timing <> 1 THEN 0
+    WHEN has_jump = 1 THEN 0
+    ELSE timing_value
+  END AS ANVISITTIMING,
+  ANVTCOUNT,
+  CASE
+    WHEN first_skill = 0 THEN 0
+    WHEN first_timing <> 1 THEN 0
+    WHEN has_jump = 1 THEN 0
+    WHEN ANPROVIDERPOSITION IN (1, 2, 6, 7, 12) 
+    THEN SUM(CASE WHEN ANPROVIDERPOSITION IN (1, 2, 6, 7, 12) THEN 1 ELSE 0 END) 
+         OVER (PARTITION BY ANREGID, ANG ORDER BY ANPROVIDEDDATE)
+    ELSE 0
+  END AS ANVISITTIMINGSKILL
+FROM jump_detection
+ORDER BY ANPROVIDEDDATE;
